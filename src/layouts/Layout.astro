@@ -32,7 +32,7 @@ const {
   surface = 'chalk',
 } = Astro.props;
 const siteName = 'Laurence Timms';
-const fullTitle = exactTitle ?? (path === '/' ? `${siteName} — Coaching, systems change, and CLAUS` : `${title} — ${siteName}`);
+const fullTitle = exactTitle ?? (path === '/' ? siteName : `${title} — ${siteName}`);
 
 const nav = [
   { href: '/writing/', label: 'Writing', prefixes: ['/writing/'] },
