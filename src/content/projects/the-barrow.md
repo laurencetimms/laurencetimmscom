@@ -2,8 +2,11 @@
 title: The Barrow
 page: 305
 kind: text
-status: sketch
+status: playable
 summary: "Text-based exploration in a warped, ancient Britain."
+play:
+  - label: Play The Barrow
+    href: /the-barrow/
 # TODO(Laurence): repo (owner/name), once confirmed
 ---
 

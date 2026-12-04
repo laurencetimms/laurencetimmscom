@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Barrow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      scrollbar-width: none;
+      background: #1c1a17;
+      color: #d4caba;
+      font-family: 'EB Garamond', Georgia, serif;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* ─── Start screen ──────────────────────────────────────── */
+
+    #start-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 16px;
+    }
+
+    #start-screen h1 {
+      font-size: 20px;
+      font-weight: 400;
+      font-variant: small-caps;
+      letter-spacing: 0.2em;
+      color: #8a8078;
+    }
+
+    #start-screen .tagline {
+      font-size: 16px;
+      font-style: italic;
+      color: #5a5248;
+    }
+
+    .start-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .start-controls input {
+      background: #242018;
+      border: 1px solid #3a3630;
+      color: #d4caba;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      width: 160px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .start-controls input:focus {
+      border-color: #5a5040;
+    }
+
+    .start-controls button {
+      background: transparent;
+      border: 1px solid #4a4438;
+      color: #9a9080;
+      padding: 8px 22px;
+      font-family: inherit;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .start-controls button:hover {
+      color: #d4caba;
+      border-color: #6a6050;
+    }
+
+    /* ─── Game layout ───────────────────────────────────────── */
+
+    #game-layout {
+      display: none;
+      flex-direction: row;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ─── Debug panel ───────────────────────────────────────── */
+
+    #debug-panel {
+      width: 280px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: #1a1816;
+      border-right: 1px solid #2a2620;
+      font-family: monospace;
+      font-size: 11px;
+      color: #7a7268;
+      scrollbar-width: none;
+    }
+
+    #debug-panel::-webkit-scrollbar {
+      display: none;
+    }
+
+    #debug-panel.hidden {
+      display: none;
+    }
+
+    .dbg-section {
+      padding: 6px 10px;
+      border-bottom: 1px solid #222018;
+    }
+
+    .dbg-heading {
+      color: #504840;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    .dbg-pre {
+      white-space: pre;
+      font-family: monospace;
+      font-size: 11px;
+      color: #7a7268;
+      line-height: 1.5;
+    }
+
+    .geo-change {
+      color: #b0a080;
+    }
+
+    /* ─── Game main column ──────────────────────────────────── */
+
+    #game-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* Status line — top of text panel; starts invisible (JS reveals after opening) */
+    #status {
+      flex-shrink: 0;
+      padding: 10px 48px;
+      max-width: 636px; /* 540px text + 48px each side */
+      margin: 0 auto;
+      width: 100%;
+      font-size: 11px;
+      color: #5a5248;
+      letter-spacing: 0.04em;
+      opacity: 0;
+    }
+
+    /* Scrollable prose area */
+    #text-panel {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 16px 0 24px;
+    }
+
+    #text-panel::-webkit-scrollbar {
+      display: none;
+    }
+
+    #text-panel p {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 0 48px;
+      font-size: 19px;
+      line-height: 1.75;
+      color: #d4caba;
+    }
+
+    #text-panel p + p {
+      margin-top: 1.1em;
+    }
+
+    #text-panel p.generating {
+      font-style: italic;
+      font-size: 15px;
+      color: #5a5248;
+    }
+
+    /* Fragment debug metadata prefix — temporary dev aid */
+    .frag-meta {
+      font-family: monospace;
+      font-size: 11px;
+      color: #3e3a34;
+      margin-right: 6px;
+    }
+
+    /* Choices — below prose, fade in */
+    #choices {
+      flex-shrink: 0;
+      max-width: 540px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 48px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+    }
+
+    #choices button {
+      background: none;
+      border: none;
+      color: #b0a890;
+      font-family: inherit;
+      font-size: 15px;
+      cursor: pointer;
+      text-align: left;
+      padding: 1px 0;
+      transition: color 0.15s;
+    }
+
+    #choices button:hover {
+      color: #d4c4a0;
+    }
+
+    /* Memory map — compact canvas, top-right corner; starts invisible */
+    #memory-map {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 180px;
+      height: 180px;
+      display: block;
+      opacity: 0;
+      cursor: pointer;
+      transition: opacity 1s;
+    }
+
+    #memory-map.revealed {
+      opacity: 0.75;
+      transition: opacity 1s;
+    }
+
+    #memory-map.revealed:hover {
+      opacity: 1;
+    }
+
+    /* Map overlay for expanded view */
+    #map-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 9, 7, 0.85);
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      cursor: pointer;
+    }
+
+    #map-overlay.open {
+      display: flex;
+    }
+
+    #memory-map-large {
+      display: block;
+      cursor: default;
+    }
+
+    /* Mobile map toggle */
+    #map-toggle {
+      display: none;
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      #status {
+        padding: 10px 24px;
+        max-width: 100%;
+      }
+
+      #text-panel p {
+        padding: 0 24px;
+      }
+
+      #choices {
+        padding: 36px 24px 44px;
+      }
+
+      #memory-map {
+        display: none;
+      }
+
+      #map-toggle {
+        display: block;
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        background: rgba(28, 26, 23, 0.9);
+        border: 1px solid #3a3630;
+        color: #5a5248;
+        font-family: inherit;
+        font-size: 12px;
+        padding: 6px 12px;
+        cursor: pointer;
+        letter-spacing: 0.05em;
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+
+      #map-toggle.revealed {
+        opacity: 1;
+      }
+    }
+  </style>
+  <script type="module" crossorigin src="/the-barrow/assets/index-Dei9St_o.js"></script>
+</head>
+<body>
+
+  <!-- Start screen -->
+  <div id="start-screen">
+    <h1>The Barrow</h1>
+    <p class="tagline">You emerge from the dark into daylight.</p>
+    <div class="start-controls">
+      <input type="text" id="seed" placeholder="World seed" value="barrow" />
+      <button id="start-btn">Begin</button>
+    </div>
+  </div>
+
+  <!-- Game -->
+  <div id="game-layout">
+    <div id="debug-panel"></div>
+    <div id="game-main">
+      <div id="status"></div>
+      <div id="text-panel"></div>
+      <div id="choices"></div>
+      <button id="map-toggle">Map</button>
+    </div>
+  </div>
+
+  <!-- Memory map: compact (always present) + expanded overlay -->
+  <canvas id="memory-map" width="180" height="180"></canvas>
+  <div id="map-overlay">
+    <canvas id="memory-map-large" width="540" height="540"></canvas>
+  </div>
+
+</body>
+</html>
