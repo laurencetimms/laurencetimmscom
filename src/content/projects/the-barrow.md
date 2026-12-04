@@ -7,7 +7,7 @@ summary: "Text-based exploration in a warped, ancient Britain."
 play:
   - label: Play The Barrow
     href: /the-barrow/
-# TODO(Laurence): repo (owner/name), once confirmed
+repo: laurencetimms/the-barrow
 ---
 
 Text-based exploration in a warped, ancient Britain. **[Play it now](/the-barrow/)** — it runs in your browser, no account needed. Early and unfinished: what you can play today is the walking.
