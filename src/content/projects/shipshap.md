@@ -2,12 +2,16 @@
 title: SHIPSHAP.EXE
 page: 304
 kind: text
-status: sketch
+status: playable
 summary: "A sparse, text-based starship game built on a graph-based simulation."
+play:
+  - label: Play SHIPSHAP.EXE
+    href: /lab/shipshap/
 repo: laurencetimms/SHIPSHAP
+deployedPath: public/lab/shipshap
 ---
 
-A sparse, text-based starship game built on a graph-based simulation. No playable build is hosted yet; the source is on [GitHub](https://github.com/laurencetimms/SHIPSHAP).
+A sparse, text-based starship game built on a graph-based simulation. **[Play it now](/lab/shipshap/)** — it needs a keyboard, so it's a desktop game for now. The first minute is a slow boot sequence; wait for RDY, then type STAT.
 
 ## What it is
 
@@ -25,7 +29,7 @@ The AI is not reliable. Its interface is a "surface filter" over the real state 
 
 ## What needs doing
 
-- **A hosted, playable build.** There's a Vite build setup, but nothing is deployed to this site yet.
+- **Touch support.** You type commands, so there's no phone version yet.
 - **More missions.** Only the Ark mission exists. The mission definition format is generic, so others are possible.
 - **More events and memory fragments** for the Ark itself.
 - **Balance and playtesting.** The scripted paths prove it can be won and lost; they don't yet say whether it feels good.

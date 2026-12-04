@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIPSHAP.EXE</title>
+
+  <!-- IBM Plex Mono from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ── Reset ──────────────────────────────────────────── */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* ── Page ───────────────────────────────────────────── */
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    /* ── Terminal Container ─────────────────────────────── */
+    .terminal-container {
+      width: 80ch;
+      max-height: 100vh;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px;
+      font-family: "IBM Plex Mono", "Courier New", monospace;
+      font-size: 17px;
+      line-height: 1.4;
+      color: #33ff33;
+      background: #000000;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      transition: opacity 0.05s;
+    }
+
+    /* Scrollbar styling — minimal, dark */
+    .terminal-container::-webkit-scrollbar {
+      width: 4px;
+    }
+    .terminal-container::-webkit-scrollbar-track {
+      background: #000;
+    }
+    .terminal-container::-webkit-scrollbar-thumb {
+      background: #1a5c1a;
+      border-radius: 2px;
+    }
+
+    /* ── Terminal Lines ─────────────────────────────────── */
+    .terminal-output {
+      /* Container for all output lines */
+    }
+
+    .terminal-line {
+      display: block;
+      min-height: 1.4em;
+    }
+
+    /* ── Glow Effect ───────────────────────────────────── */
+    .terminal-container {
+      text-shadow: 0 0 5px rgba(51, 255, 51, 0.4),
+                   0 0 10px rgba(51, 255, 51, 0.15);
+    }
+
+    /* ── Input Line ────────────────────────────────────── */
+    .terminal-input-line {
+      display: block;
+      min-height: 1.4em;
+    }
+
+    .terminal-prompt {
+      color: #33ff33;
+    }
+
+    .terminal-input-text {
+      color: #44ff44;
+    }
+
+    .terminal-cursor {
+      color: #44ff44;
+      animation: none; /* We control blink via JS for irregularity */
+    }
+
+    /* ── Scanline Overlay (off by default) ──────────────── */
+    #scanline-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+    }
+
+    /* ── CRT Vignette ──────────────────────────────────── */
+    #crt-vignette {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 60%,
+        rgba(0, 0, 0, 0.35) 100%
+      );
+    }
+
+    /* ── Responsive ─────────────────────────────────────── */
+
+    /* Wide screens: centred 80 columns with dark margins */
+    @media (min-width: 901px) {
+      .terminal-container {
+        width: 80ch;
+      }
+    }
+
+    /* Medium screens: fill width with padding */
+    @media (max-width: 900px) and (min-width: 601px) {
+      .terminal-container {
+        width: 100%;
+        padding: 12px 16px;
+      }
+    }
+
+    /* Narrow screens: fill width, slightly smaller font */
+    @media (max-width: 600px) {
+      .terminal-container {
+        width: 100%;
+        padding: 8px 10px;
+        font-size: 14px;
+      }
+    }
+
+    /* ── Game Root / CSS Grid Layout ──────────────────────── */
+    #game-root {
+      width: 100%;
+      height: 100vh;
+      display: grid;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    /* Terminal-only: single column, terminal fills viewport */
+    #game-root.layout-terminal-only {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr;
+    }
+    .layout-terminal-only .hud-cell {
+      display: none !important;
+    }
+
+    /* Split-2: terminal left, one HUD element right */
+    #game-root.layout-split-2 {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr;
+      gap: 2px;
+    }
+
+    /* Split-3: terminal spans left column, 2 HUD cells stacked right */
+    #game-root.layout-split-3 {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 2px;
+    }
+    .layout-split-3 #app {
+      grid-row: 1 / -1;
+    }
+
+    /* Quad: 2x2 grid */
+    #game-root.layout-quad {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 2px;
+    }
+
+    /* HUD cells */
+    .hud-cell {
+      background: #0a0a0a;
+      overflow: hidden;
+      position: relative;
+      display: none;
+    }
+
+    /* In tiled modes, terminal fills its cell */
+    .layout-split-2 .terminal-container,
+    .layout-split-3 .terminal-container,
+    .layout-quad .terminal-container {
+      width: 100% !important;
+      max-width: 100%;
+    }
+
+    /* HUD overlay — fixed, top-right, above most things */
+    #hud-overlay {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    /* HUD element wrapper styling */
+    .hud-element {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Responsive: force overlay-only below 800px ─────── */
+    @media (max-width: 800px) {
+      #game-root.layout-split-2,
+      #game-root.layout-split-3,
+      #game-root.layout-quad {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr;
+      }
+      .hud-cell {
+        display: none !important;
+      }
+    }
+
+    /* ── Selection styling ──────────────────────────────── */
+    ::selection {
+      background: #33ff33;
+      color: #000;
+    }
+  </style>
+  <script type="module" crossorigin src="/lab/shipshap/assets/index-BtefU7ns.js"></script>
+</head>
+<body>
+  <div id="game-root" class="layout-terminal-only">
+    <div id="app"></div>
+    <div class="hud-cell" id="hud-cell-1"></div>
+    <div class="hud-cell" id="hud-cell-2"></div>
+    <div class="hud-cell" id="hud-cell-3"></div>
+  </div>
+  <div id="hud-overlay"></div>
+  <div id="scanline-overlay"></div>
+  <div id="crt-vignette"></div>
+</body>
+</html>
