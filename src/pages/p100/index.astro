@@ -1,11 +1,33 @@
 ---
 import Mode7Layout from '../../layouts/Mode7Layout.astro';
-import { getProjects, STATUS_LABEL, leader } from '../../lib/projects';
+import { getProjects, STATUS_LABEL, leader, wrapCols } from '../../lib/projects';
 import { ago } from '../../lib/github';
 
 const projects = await getProjects();
 const games = projects.filter((p) => p.entry.data.page < 400);
 const tools = projects.filter((p) => p.entry.data.page >= 400);
+
+// Feature panel: one rotating subpage per project, in page order, starting on
+// the most recently touched (the newest story leads, as on a news page).
+const SUMMARY_ROWS = 4;
+const newest = projects.reduce(
+  (best, p, i) => ((p.touched.last?.valueOf() ?? 0) > (projects[best]?.touched.last?.valueOf() ?? 0) ? i : best),
+  0,
+);
+const subpages = projects.map(({ entry: p, touched }, i) => {
+  const lines = wrapCols(p.data.summary, undefined, SUMMARY_ROWS);
+  return {
+    n: i + 1,
+    id: p.id,
+    page: p.data.page,
+    name: p.data.title.toUpperCase(),
+    kind: p.data.kind,
+    status: p.data.status,
+    summary: [...lines, ...Array(SUMMARY_ROWS - lines.length).fill('')],
+    ago: touched.last ? ago(touched.last) : '',
+  };
+});
+
 const groups = [
   { id: 'games', label: 'GAMES', items: games },
   { id: 'tools', label: 'TOOLS', items: tools },
@@ -22,6 +44,37 @@ const groups = [
   <p class="m7-intro"><span class="gl" data-glitch="black">Things I build with Claude: games, tools, experiments. Updated overnight from GitHub.</span></p>
 
   <div class="m7-cols">
+  {subpages.length > 0 && (
+    <section class="fx" aria-labelledby="fx-h" aria-roledescription="carousel" data-cur={newest}>
+      <h2 class="vh" id="fx-h">Featured</h2>
+      <div class="fx-screen">
+        {subpages.map((sp, i) => {
+          const off = i !== newest;
+          const row = `fx-row${off ? ' off' : ''}`;
+          return (
+            <div class="fx-sub" role="group" aria-roledescription="slide" aria-label={`${sp.n} of ${subpages.length}: ${sp.name}`} aria-hidden={off ? 'true' : undefined} inert={off}>
+              <div class={`${row} fx-band`}><span><span class="y">FEATURE</span></span><span>{sp.n}/{subpages.length}</span></div>
+              <div class={`${row} fx-dbl`}><span class="y">P{sp.page} {sp.name}</span></div>
+              <div class={row}></div>
+              <div class={row}><span class="c">{sp.kind}</span><span class={`st-${sp.status}`}>{STATUS_LABEL[sp.status]}</span></div>
+              <div class={row}></div>
+              {sp.summary.map((l) => <div class={row}>{l}</div>)}
+              <div class={row}></div>
+              <div class={row}><a href={`/p100/${sp.id}/`} data-pg={sp.page}>&gt; MORE ON P{sp.page}<span class="vh"> ({sp.name})</span></a><span>{sp.ago && `updated ${sp.ago}`}</span></div>
+            </div>
+          );
+        })}
+      </div>
+      <div class="fx-ctl" hidden>
+        <button type="button" class="fx-btn fx-prev" aria-label="Previous feature">&lt;&lt;</button>
+        <button type="button" class="fx-btn fx-hold" aria-pressed="false">HOLD</button>
+        <button type="button" class="fx-btn fx-next" aria-label="Next feature">&gt;&gt;</button>
+      </div>
+      <p class="vh" aria-live="polite" id="fx-live"></p>
+    </section>
+  )}
+
+
     <div class="m7-index">
       {groups.map((g) => g.items.length > 0 && (
         <section id={g.id} aria-labelledby={`${g.id}-h`}>
@@ -31,7 +84,7 @@ const groups = [
               const name = p.data.title.toUpperCase();
               return (
                 <li>
-                  <a class="m7-row" href={`/p100/${p.id}/`}>
+                  <a class="m7-row" href={`/p100/${p.id}/`} data-pg={p.data.page}>
                     <span class="pg">{p.data.page}</span>
                     <span class="txt">
                       <span class="nm gl" data-glitch="black">{name}</span><span aria-hidden="true">{leader(name, p.data.kind)}</span><span class="gl" data-glitch="black">{p.data.kind}</span>
@@ -68,5 +121,6 @@ const groups = [
   <script>
     import '../../scripts/glitch';
     import '../../scripts/mines';
+    import '../../scripts/feature';
   </script>
 </Mode7Layout>

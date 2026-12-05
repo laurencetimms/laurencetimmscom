@@ -64,6 +64,12 @@ const fastext = [
     <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
 
     <script type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
+    <!-- Teletext build-up: hide rows before first paint (src/scripts/teletext-build.ts). -->
+    <script is:inline>
+      try {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('m7-building');
+      } catch (e) {}
+    </script>
     <slot name="head" />
   </head>
   <body>
@@ -71,8 +77,8 @@ const fastext = [
     <div class="m7">
       <header class="m7-head">
         <div class="m7-top">
-          <span>{pageNo}</span>
-          <span class="y">LT-FAX</span>
+          <span id="m7-pg">{pageNo}</span>
+          <span><span class="y">LT-FAX</span> <span id="m7-rx">{pageNo.slice(1)}</span></span>
           <span id="m7-clock">{clock}</span>
         </div>
         <div class="m7-band">
@@ -93,6 +99,9 @@ const fastext = [
       </nav>
     </div>
 
+    <script>
+      import '../scripts/teletext-build';
+    </script>
     <script>
       // Live clock, local time (the server renders the build time).
       const el = document.getElementById('m7-clock');

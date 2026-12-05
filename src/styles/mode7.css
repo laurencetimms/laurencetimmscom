@@ -88,8 +88,15 @@ main { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; 
 
 .m7-cols { display: flex; flex-direction: column; gap: 24px; }
 @media (min-width: 1024px) {
-  .m7-cols { flex-direction: row; gap: 40px; align-items: flex-start; }
-  .m7-index { flex: 1; min-width: 0; }
+  /* Feature top left, P888 beside it, index under the feature. */
+  .m7-cols {
+    display: grid; grid-template-columns: minmax(0, 1fr) 436px; gap: 24px 40px;
+    grid-template-areas: "fx mines" "idx mines"; align-items: start;
+  }
+  .m7-cols > .fx { grid-area: fx; }
+  .m7-cols > .m7-index { grid-area: idx; }
+  .m7-cols > .mines { grid-area: mines; }
+  .m7-cols:has(> .mines[hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fx" "idx"; }
 }
 
 .m7-index h2 {
@@ -237,3 +244,54 @@ main { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; 
 .m7-shots figure { margin: 0; }
 .m7-shots img { display: block; width: 100%; height: auto; }
 .m7-shots figcaption { margin-top: 4px; color: var(--c); }
+
+/* ---------- Teletext build-up (src/scripts/teletext-build.ts) ---------- */
+
+/* Before the script runs, hide the page under the header row. If the script
+   never runs, the fail-safe animation reveals it after 4s. */
+.m7-building .m7-band, .m7-building .m7-strip,
+.m7-building main, .m7-building .m7-fastext {
+  visibility: hidden;
+  animation: m7-failsafe 0s linear 4s forwards;
+}
+@keyframes m7-failsafe { to { visibility: visible; } }
+.bld { visibility: hidden !important; }
+
+/* Received-page counter in the header: green while searching the carousel. */
+#m7-rx { display: inline-block; min-width: 3ch; }
+#m7-rx.is-search { color: var(--g); }
+
+/* Visually hidden, still read by screen readers. */
+.vh {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; margin: -1px; padding: 0; border: 0;
+}
+
+/* ---------- P100 feature panel (src/scripts/feature.ts) ----------
+   A 40-column teletext page: 38 columns of text plus a column of margin each
+   side. Every subpage has the same 11 rows (one double height), stacked in one
+   grid cell, so row N of the next subpage overwrites row N of this one. */
+
+.fx { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.fx-screen { display: grid; max-width: 100%; overflow: hidden; }
+.fx-sub { grid-area: 1 / 1; display: flex; flex-direction: column; width: 40ch; }
+.fx-row {
+  height: 1.15em; padding: 0 1ch; white-space: pre; overflow: hidden;
+  display: flex; justify-content: space-between; gap: 1ch;
+}
+.fx-row.off { visibility: hidden; }
+.fx-band { background: var(--b); }
+/* Double height: same width, twice as tall, occupying two rows. */
+.fx-dbl { height: 2.3em; }
+.fx-dbl > span { display: inline-block; transform: scaleY(2); transform-origin: 0 0; line-height: 1.15em; }
+.fx-row a { color: var(--c); }
+.fx-row a:hover { color: var(--w); }
+
+.fx-ctl { display: flex; gap: 10px; width: min(40ch, 100%); }
+.fx-ctl[hidden] { display: none; }
+.fx-btn {
+  flex: 1; min-height: 44px; border: 0; border-radius: 0; cursor: pointer;
+  font-family: inherit; font-size: 26px; background: var(--c); color: var(--k);
+}
+.fx-hold { background: var(--w); }
+.fx-hold[aria-pressed="true"] { background: var(--m); }

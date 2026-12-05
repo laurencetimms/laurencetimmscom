@@ -223,6 +223,31 @@ it (via a DOM `Range`, so wrapped lines work), then removed. Screen readers and
 crawlers never read a glitched character. No glitching under
 `prefers-reduced-motion`. Dot leaders in index rows are `aria-hidden`.
 
+**Teletext build-up.** `src/scripts/teletext-build.ts`, loaded by
+`Mode7Layout` on every workshop page. It copies how a Ceefax set acquired a
+page: the header's received-page counter (`#m7-rx`, green) rolls through the
+carousel while the clock ticks; it lands on the requested page; then the page
+paints top to bottom, one raster row at a time (blocks grouped by their top
+edge, so side-by-side panels arrive together, as real rows did). Clicking a
+`[data-pg]` link "keys in" the three digits top left before navigating. An
+inline `<head>` script adds `m7-building` (never under reduced motion) so
+nothing flashes; a CSS fail-safe shows everything after 4s if the script never
+runs; a key press or tap finishes the build at once. First visit in a session
+searches longer (~1-1.6s) than later ones (~0.4-0.8s). No-JS and reduced motion
+get the whole page immediately.
+
+**Feature panel (rotating page).** `src/scripts/feature.ts`, `/p100/` only.
+Every project is a subpage (`1/10`...) of one 40-column panel: 11 rows, one
+double height, summary pre-wrapped to 38 columns at build time
+(`wrapCols` in `src/lib/projects.ts`). All subpages sit stacked in one grid
+cell, so the next subpage overwrites the current one row by row without
+clearing, like a rotating Ceefax page. Page order, starting on the most recently
+touched project. Rotates every 10s; HOLD (the remote's own button) stops it
+(WCAG 2.2.2), as do hover, keyboard focus and a hidden tab; no auto-rotation
+under reduced motion. Inactive subpages are `aria-hidden` and `inert`; only
+button presses are announced. Desktop: feature top left, P888 beside it,
+index below the feature.
+
 **P888 MINES.** `src/scripts/mines.ts`, a vanilla-JS island loaded on `/p100/`
 only; the panel is `hidden` until it runs. Cells are real `<button>`s with a
 roving tabindex and arrow-key navigation (one Tab stop for the grid). The FLAG
