@@ -288,9 +288,13 @@ per build) from `src/lib/projects.ts`:
 - `deployedPath` set → latest commit touching that path **in this repo**
   (`commits?path=…&per_page=1`). The API is used rather than `git log` because
   the build checkout may be shallow.
-- Both set and the source is newer than the in-repo copy → a black-on-red
-  `COPY BEHIND SOURCE` flag on the index row and project page. The in-repo
-  games are unsynced copies of their own repos; this is an honest status and a
+- The source's root `index.html` (git blob SHA via the contents API) differs
+  from the in-repo copy's `index.html` (SHA computed locally) → a black-on-red
+  `COPY BEHIND SOURCE` flag. Content, not dates: a merge commit or README edit
+  in the source repo doesn't flag an identical copy. If either file can't be
+  read (no root `index.html`, network failure) it falls back to "source commit
+  newer than the in-repo copy's". Shown on the index row and project page. The
+  in-repo games are unsynced copies of their own repos; this is an honest status and a
   nudge to re-sync.
 
 Shown as `3d ago` with the ISO date in a `<time datetime>`. **It fails soft**:
