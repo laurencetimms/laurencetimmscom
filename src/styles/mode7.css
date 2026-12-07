@@ -132,7 +132,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; 
 .st-usable, .st-production { color: var(--g); }
 .st-TODO { color: var(--w); }
 
-/* Last touched (GitHub, build time) + sync flag. Flag: black on red, 5.25:1. */
+/* Sync flag (GitHub, build time). Flag: black on red, 5.25:1. */
 .tch { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1.5ch; color: var(--w); }
 .flag-behind { background: var(--r); color: var(--k); padding: 0 0.6ch; }
 @media (min-width: 640px) { .tch { grid-column: 2 / -1; } }
