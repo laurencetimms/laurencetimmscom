@@ -3,6 +3,9 @@
 // Auth: an optional GITHUB_TOKEN build variable (fine-grained, read-only,
 // public repos). Never committed. Unauthenticated is the fallback.
 
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+
 const THIS_REPO = 'laurencetimms/laurencetimmscom';
 const TIMEOUT_MS = 8000;
 
@@ -56,6 +59,57 @@ async function latestCommitDate(repo: string, path?: string): Promise<Date | nul
   }
 }
 
+/** Git blob SHA of a file on the repo's default branch; null if absent or on any error. */
+async function remoteBlobSha(repo: string, path: string): Promise<string | null> {
+  if (offline) return null;
+  const url = `https://api.github.com/repos/${repo}/contents/${path}`;
+  const headers: Record<string, string> = {
+    accept: 'application/vnd.github+json',
+    'user-agent': 'site-build',
+    'x-github-api-version': '2022-11-28',
+  };
+  const t = token();
+  try {
+    const get = (auth: boolean) =>
+      fetch(url, {
+        headers: auth && t ? { ...headers, authorization: `Bearer ${t}` } : headers,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    let res = await get(true);
+    if (t && res.status === 401) res = await get(false);
+    if (!res.ok) return null;
+    const data = (await res.json()) as any;
+    return !Array.isArray(data) && typeof data?.sha === 'string' ? data.sha : null;
+  } catch (err) {
+    offline = true;
+    console.warn(`[github] network error (${(err as Error).name}); skipping GitHub enrichment for the rest of this build`);
+    return null;
+  }
+}
+
+/** Git blob SHA of a local file, so it can be compared with the API's `sha`. */
+async function localBlobSha(path: string): Promise<string | null> {
+  try {
+    const body = await readFile(path);
+    return createHash('sha1').update(`blob ${body.length}\0`).update(body).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True/false when both copies of the built game file can be compared by content;
+ * null when they can't (no index.html on one side, network failure), so the caller
+ * falls back to comparing commit dates.
+ */
+async function sameContent(repo: string, deployedPath: string): Promise<boolean | null> {
+  const [remote, local] = await Promise.all([
+    remoteBlobSha(repo, 'index.html'),
+    localBlobSha(`${deployedPath}/index.html`),
+  ]);
+  return remote && local ? remote === local : null;
+}
+
 function cached(repo: string, path?: string) {
   const key = `${repo}::${path ?? ''}`;
   if (!cache.has(key)) cache.set(key, latestCommitDate(repo, path));
@@ -69,22 +123,22 @@ export interface Touched {
   deployed: Date | null;
   /** What to show as "last touched": source if known, else the in-repo copy. */
   last: Date | null;
-  /** Both known and the source repo is newer than the deployed copy. */
+  /** The copy's index.html differs from the source's (by content). If content can't be compared, falls back to the source commit being newer than the copy's. */
   behind: boolean;
 }
 
 export async function getTouched(opts: { repo?: string; deployedPath?: string }): Promise<Touched> {
   // Use the API, not `git log`: the build checkout may be shallow.
-  const [source, deployed] = await Promise.all([
+  const [source, deployed, same] = await Promise.all([
     opts.repo ? cached(opts.repo) : null,
     opts.deployedPath ? cached(THIS_REPO, opts.deployedPath) : null,
+    opts.repo && opts.deployedPath ? sameContent(opts.repo, opts.deployedPath) : null,
   ]);
-  return {
-    source,
-    deployed,
-    last: source ?? deployed,
-    behind: !!(source && deployed && source.valueOf() > deployed.valueOf()),
-  };
+  // Content decides when it can: merge commits and README edits in the source
+  // repo must not flag a copy that is identical. Dates are the fallback.
+  const behind =
+    same !== null ? !same : !!(source && deployed && source.valueOf() > deployed.valueOf());
+  return { source, deployed, last: source ?? deployed, behind };
 }
 
 /** "3d ago" style. */
