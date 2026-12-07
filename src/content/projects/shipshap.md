@@ -9,6 +9,8 @@ play:
     href: /lab/shipshap/
 repo: laurencetimms/SHIPSHAP
 deployedPath: public/lab/shipshap
+# Vite project: the copy is the build output, so its index.html never matches the source's.
+compare: false
 ---
 
 A sparse, text-based starship game built on a graph-based simulation. **[Play it now](/lab/shipshap/)** — it needs a keyboard, so it's a desktop game for now. The first minute is a slow boot sequence; wait for RDY, then type STAT.

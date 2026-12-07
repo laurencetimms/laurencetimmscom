@@ -127,17 +127,24 @@ export interface Touched {
   behind: boolean;
 }
 
-export async function getTouched(opts: { repo?: string; deployedPath?: string }): Promise<Touched> {
+export async function getTouched(opts: {
+  repo?: string;
+  deployedPath?: string;
+  /** false: never flag the copy as behind (it is a build of the source, not a copy). */
+  compare?: boolean;
+}): Promise<Touched> {
   // Use the API, not `git log`: the build checkout may be shallow.
   const [source, deployed, same] = await Promise.all([
     opts.repo ? cached(opts.repo) : null,
     opts.deployedPath ? cached(THIS_REPO, opts.deployedPath) : null,
-    opts.repo && opts.deployedPath ? sameContent(opts.repo, opts.deployedPath) : null,
+    opts.compare !== false && opts.repo && opts.deployedPath ? sameContent(opts.repo, opts.deployedPath) : null,
   ]);
   // Content decides when it can: merge commits and README edits in the source
   // repo must not flag a copy that is identical. Dates are the fallback.
   const behind =
-    same !== null ? !same : !!(source && deployed && source.valueOf() > deployed.valueOf());
+    opts.compare === false
+      ? false
+      : same !== null ? !same : !!(source && deployed && source.valueOf() > deployed.valueOf());
   return { source, deployed, last: source ?? deployed, behind };
 }
 

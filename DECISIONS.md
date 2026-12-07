@@ -296,6 +296,10 @@ per build) from `src/lib/projects.ts`:
   newer than the in-repo copy's". Shown on the index row and project page. The
   in-repo games are unsynced copies of their own repos; this is an honest status and a
   nudge to re-sync.
+- `compare: false` in the front matter turns the check off for a project whose
+  in-repo copy is a *build* of the source (SHIPSHAP is Vite: the source's
+  `index.html` is the dev entry, the copy has the hashed bundle script), so the
+  files can never match. It never shows the flag; dates still show.
 
 Shown as `3d ago` with the ISO date in a `<time datetime>`. **It fails soft**:
 HTTP errors, rate limits, timeouts (8s) or no network just omit the date/flag
