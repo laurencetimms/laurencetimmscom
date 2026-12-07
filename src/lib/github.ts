@@ -77,7 +77,10 @@ async function remoteBlobSha(repo: string, path: string): Promise<string | null>
       });
     let res = await get(true);
     if (t && res.status === 401) res = await get(false);
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[github] ${repo}/${path}: HTTP ${res.status}; cannot compare content`);
+      return null;
+    }
     const data = (await res.json()) as any;
     return !Array.isArray(data) && typeof data?.sha === 'string' ? data.sha : null;
   } catch (err) {
@@ -107,7 +110,15 @@ async function sameContent(repo: string, deployedPath: string): Promise<boolean 
     remoteBlobSha(repo, 'index.html'),
     localBlobSha(`${deployedPath}/index.html`),
   ]);
-  return remote && local ? remote === local : null;
+  if (!remote || !local) {
+    console.warn(
+      `[github] ${repo}: content compare unavailable (source ${remote ? 'ok' : 'missing'}, ` +
+        `local ${deployedPath}/index.html ${local ? 'ok' : `missing; cwd ${process.cwd()}`}); using commit dates`,
+    );
+    return null;
+  }
+  console.log(`[github] ${repo}: index.html ${remote === local ? 'identical' : 'differs'} (${remote.slice(0, 7)} vs ${local.slice(0, 7)})`);
+  return remote === local;
 }
 
 function cached(repo: string, path?: string) {
