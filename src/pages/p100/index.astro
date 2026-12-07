@@ -1,7 +1,6 @@
 ---
 import Mode7Layout from '../../layouts/Mode7Layout.astro';
 import { getProjects, STATUS_LABEL, leader, wrapCols } from '../../lib/projects';
-import { ago } from '../../lib/github';
 
 const projects = await getProjects();
 const games = projects.filter((p) => p.entry.data.page < 400);
@@ -24,7 +23,6 @@ const subpages = projects.map(({ entry: p, touched }, i) => {
     kind: p.data.kind,
     status: p.data.status,
     summary: [...lines, ...Array(SUMMARY_ROWS - lines.length).fill('')],
-    ago: touched.last ? ago(touched.last) : '',
   };
 });
 
@@ -60,7 +58,7 @@ const groups = [
               <div class={row}></div>
               {sp.summary.map((l) => <div class={row}>{l}</div>)}
               <div class={row}></div>
-              <div class={row}><a href={`/p100/${sp.id}/`} data-pg={sp.page}>&gt; MORE ON P{sp.page}<span class="vh"> ({sp.name})</span></a><span>{sp.ago && `updated ${sp.ago}`}</span></div>
+              <div class={row}><a href={`/p100/${sp.id}/`} data-pg={sp.page}>&gt; MORE ON P{sp.page}<span class="vh"> ({sp.name})</span></a></div>
             </div>
           );
         })}
@@ -90,11 +88,8 @@ const groups = [
                       <span class="nm gl" data-glitch="black">{name}</span><span aria-hidden="true">{leader(name, p.data.kind)}</span><span class="gl" data-glitch="black">{p.data.kind}</span>
                     </span>
                     <span class={`st st-${p.data.status}`}>{STATUS_LABEL[p.data.status]}</span>
-                    {(touched.last || touched.behind) && (
-                      <span class="tch">
-                        {touched.last && <time datetime={touched.last.toISOString()}>{ago(touched.last)}</time>}
-                        {touched.behind && <span class="flag-behind">COPY BEHIND SOURCE</span>}
-                      </span>
+                    {touched.behind && (
+                      <span class="tch"><span class="flag-behind">COPY BEHIND SOURCE</span></span>
                     )}
                   </a>
                 </li>

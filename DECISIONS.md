@@ -301,7 +301,7 @@ per build) from `src/lib/projects.ts`:
   `index.html` is the dev entry, the copy has the hashed bundle script), so the
   files can never match. It never shows the flag; dates still show.
 
-Shown as `3d ago` with the ISO date in a `<time datetime>`. **It fails soft**:
+**The "3d ago" text is no longer shown** (not every project has a date, so it looked uneven): the dates now only decide which project leads the feature panel and set `dateModified` in the project page's JSON-LD. Only the sync flag is still displayed. **It fails soft**:
 HTTP errors, rate limits, timeouts (8s) or no network just omit the date/flag
 and log a `[github]` warning. After one network-level failure the rest of that
 build's calls are skipped, so an offline local build isn't slowed by timeouts.
