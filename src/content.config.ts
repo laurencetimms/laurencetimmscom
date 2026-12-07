@@ -31,6 +31,9 @@ const projects = defineCollection({
     play: z.array(z.object({ label: z.string(), href: z.string() })).default([]),
     repo: z.string().optional(),
     deployedPath: z.string().optional(),
+    // false: the in-repo copy is built from the source (e.g. Vite), so the files can never
+    // match; skip the COPY BEHIND SOURCE check and never show the flag.
+    compare: z.boolean().default(true),
     draft: z.boolean().default(false),
   }),
 });

@@ -19,7 +19,11 @@ export async function getProjects() {
   return Promise.all(
     entries.map(async (entry) => ({
       entry,
-      touched: await getTouched({ repo: entry.data.repo, deployedPath: entry.data.deployedPath }),
+      touched: await getTouched({
+        repo: entry.data.repo,
+        deployedPath: entry.data.deployedPath,
+        compare: entry.data.compare,
+      }),
     })),
   );
 }
