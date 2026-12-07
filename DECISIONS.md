@@ -289,7 +289,7 @@ per build) from `src/lib/projects.ts`:
   (`commits?path=…&per_page=1`). The API is used rather than `git log` because
   the build checkout may be shallow.
 - The source's root `index.html` (git blob SHA via the contents API) differs
-  from the in-repo copy's `index.html` (SHA computed locally) → a black-on-red
+  from the in-repo copy's `index.html` (both via the contents API, because the build runs from `/bundle` and can't read `public/` by relative path) → a black-on-red
   `COPY BEHIND SOURCE` flag. Content, not dates: a merge commit or README edit
   in the source repo doesn't flag an identical copy. If either file can't be
   read (no root `index.html`, network failure) it falls back to "source commit

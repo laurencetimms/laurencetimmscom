@@ -3,9 +3,6 @@
 // Auth: an optional GITHUB_TOKEN build variable (fine-grained, read-only,
 // public repos). Never committed. Unauthenticated is the fallback.
 
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-
 const THIS_REPO = 'laurencetimms/laurencetimmscom';
 const TIMEOUT_MS = 8000;
 
@@ -90,16 +87,6 @@ async function remoteBlobSha(repo: string, path: string): Promise<string | null>
   }
 }
 
-/** Git blob SHA of a local file, so it can be compared with the API's `sha`. */
-async function localBlobSha(path: string): Promise<string | null> {
-  try {
-    const body = await readFile(path);
-    return createHash('sha1').update(`blob ${body.length}\0`).update(body).digest('hex');
-  } catch {
-    return null;
-  }
-}
-
 /**
  * True/false when both copies of the built game file can be compared by content;
  * null when they can't (no index.html on one side, network failure), so the caller
@@ -108,12 +95,14 @@ async function localBlobSha(path: string): Promise<string | null> {
 async function sameContent(repo: string, deployedPath: string): Promise<boolean | null> {
   const [remote, local] = await Promise.all([
     remoteBlobSha(repo, 'index.html'),
-    localBlobSha(`${deployedPath}/index.html`),
+    // Via the API, not the filesystem: Workers Builds runs this from /bundle, where
+    // the checkout's public/ folder isn't at a relative path.
+    remoteBlobSha(THIS_REPO, `${deployedPath}/index.html`),
   ]);
   if (!remote || !local) {
     console.warn(
       `[github] ${repo}: content compare unavailable (source ${remote ? 'ok' : 'missing'}, ` +
-        `local ${deployedPath}/index.html ${local ? 'ok' : `missing; cwd ${process.cwd()}`}); using commit dates`,
+        `copy ${deployedPath}/index.html ${local ? 'ok' : 'missing'}); using commit dates`,
     );
     return null;
   }
