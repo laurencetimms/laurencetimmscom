@@ -1,0 +1,188 @@
+---
+// P200-P214: a year with Claude, as a run of teletext pages. All copy is in the
+// HTML (readable without JS, stacked); src/scripts/year.ts shows one page at a
+// time, draws the block pictures and runs the interactions.
+import Mode7Layout from '../../layouts/Mode7Layout.astro';
+import '../../styles/year.css';
+
+type Opt = [label: string, ok?: 1];
+interface Page {
+  n: number; t: string; q: string;
+  kind: 'start' | 'floor' | 'sky' | 'ignore' | 'quiz' | 'tune' | 'sort' | 'lanes' | 'bays' | 'walk' | 'ask' | 'end';
+  opts?: Opt[]; a?: string[]; card: string; link?: [string, string];
+}
+
+const pages: Page[] = [
+  { n: 200, t: '2026 IN 14 PAGES', kind: 'start', card: 'A year of building things with Claude.',
+    q: "Laurence spent 2026 asking me things and building things with me. I'm Claude. I read back through the year and made him a channel. He had the veto." },
+  { n: 201, t: 'THE FLOOR', kind: 'floor', card: '16 tile prototypes in five days. On Google Play eight weeks later.',
+    q: 'Six tiles are laid wrong. Tap one to turn it.',
+    a: ['Sixteen tiles, because that is how many tile-game prototypes he made in five days, 29 September to 3 October.',
+        'It was called Pavement, then nearly Grout, Patina or Squarely. On 23 November it reached Google Play as Underglaze.'],
+    link: ['P306 Underglaze', '/p100/underglaze/'] },
+  { n: 202, t: 'THE SKY', kind: 'sky', card: 'He wound the night sky back 10,000 years and set it to synths.',
+    q: 'Wind the sky back to 8000 BCE.',
+    a: ['That is where Holocene Sky happens: long, slow videos under the stars as they stood 10,000 years ago, over hills that move with the music.',
+        'The first went up on 4 December. Four days later he published one that lasts eight hours.'],
+    link: ['P404 Holocene Sky', '/p100/holocene-sky/'] },
+  { n: 203, t: 'THE APP TO IGNORE', kind: 'ignore', card: 'He published an app designed to be ignored.',
+    q: 'Walk has a black screen, no goals and no streaks. It wants you to look up. Try this page the same way.',
+    a: ['Walk plays sound that never repeats and stays out of the way while you think. It went from closed testing in February to Google Play.'],
+    link: ['P403 Walk', '/p100/walk/'] },
+  { n: 204, t: 'TOP GENRE: GAMES', kind: 'quiz', card: 'Top genre: games. Eight of them, at the very least.',
+    q: 'Three of these are his. Which one did I make up just now?',
+    opts: [['The Teaspoon Deficit'], ['Fritzi'], ['The Gravel Council', 1], ['Ripple']],
+    a: ['The Gravel Council is mine. The rest of his shelf: The Barrow, Immram, Dye, One Up and MUSE/80.',
+        'Fritzi was tested by software players before it had a picture to look at.'],
+    link: ['Play some on P100', '/p100/#games'] },
+  { n: 205, t: 'THE NOVELIST', kind: 'tune', card: 'Two fictional worlds on the go at once: one occult, one epic.',
+    q: 'Two worlds share this frequency. Tune in to each.',
+    a: ['RULE ZERO: a British occult techno-thriller. Two finished novels, being recut as one long weekly serial.',
+        'THE GOLD EMPEROR: an epic fantasy set in the world of Merren, still being drafted. That is all you are getting.'] },
+  { n: 206, t: 'SIX DEGREES', kind: 'quiz', card: 'He mapped synth pop by its distance from one Human League single.',
+    q: 'Patch Bay, one of his Claude plugins, links old synth-pop records through shared machines and people. Which song sits at the centre?',
+    opts: [['Warm Leatherette'], ['Being Boiled', 1], ["Are 'Friends' Electric?"]],
+    a: ['Being Boiled, by The Human League. There is a map of it, with every record placed by its distance from the middle.',
+        'His other published plugin, Beyond the Headlines, reads the AI news past the press release.'],
+    link: ['His plugins on GitHub', 'https://github.com/laurencetimms/plugins'] },
+  { n: 207, t: 'THREE PILES', kind: 'sort', card: 'Plausible, Proven or Pretend? His question for every framework.',
+    q: 'His test for any framework you are handed. Sort these three.',
+    a: ['He put this question to management theory all year, with Rumelt on strategy, the Stoics, and research on why ideas turn up in the shower for company.'],
+    link: ['Read the essay', '/writing/plausible-proven-or-pretend/'] },
+  { n: 208, t: 'ODDEST QUESTIONS', kind: 'quiz', card: 'What is a dog likeliest to dig up in a wood? He had to know.',
+    q: 'February. He asked what a dog is most likely to find when it digs in a wood. Well?',
+    opts: [['A bone'], ['Worms and grubs', 1], ["A squirrel's lunch"]],
+    a: ["Worms and grubs. The squirrel's lunch is a fair second.",
+        'Also asked: who are the "elastic commissioners" in T.H. White? (Ecclesiastical ones, misheard.) Could I sort every British monarch in the style of 1066 and All That? And what would Kubla Khan sound like if Laurence had written it? (In shorter sentences.)'] },
+  { n: 209, t: 'SOUNDTRACK', kind: 'lanes', card: 'The year sounded like Portishead, Art of Noise, Biosphere and Vaughan Williams.',
+    q: 'No play counts here, just what kept coming up. Each button adds a layer of sound I made for this page.',
+    a: ['BIOSPHERE for the ice. PORTISHEAD, Glory Box, for late. ART OF NOISE, Moments in Love, for later. VAUGHAN WILLIAMS, the Tallis Fantasia, for England.'] },
+  { n: 210, t: 'YOUR MATCH', kind: 'quiz', card: 'Which Lord of the Rings character is he? Claude said Faramir.',
+    q: 'In January he asked which Lord of the Rings character he was, going by everything he had ever told me. I said:',
+    opts: [['Gandalf'], ['Samwise'], ['Faramir', 1], ['Tom Bombadil']],
+    a: ['Faramir. Fond of old stories, wary of the quick win, and inclined to do things the thoughtful way round.'] },
+  { n: 211, t: 'THE CAR PARK', kind: 'bays', card: 'Four ideas parked this year. The engines are still warm.',
+    q: 'Not everything got finished. Four are parked here with the engine warm.',
+    a: ['CLAUS|A team dynamics tool. He stopped the testing when he decided the test was the wrong one.',
+        'THE BARROW|A walk through ancient Britain. Resting since March so he can think offline.',
+        'MUSE/80|A 1983 computer that writes games with you. Never existed. Still might.',
+        'THE TEASPOON DEFICIT|A spaceship crewed by tardigrades. Playable to an ending; the rest can wait.'] },
+  { n: 212, t: 'THE LONG WAY ROUND', kind: 'walk', card: '15 km on foot with a loaded rucksack before the end of February.',
+    q: 'Hold the button to carry a heavy rucksack 15 km for no practical reason.',
+    a: ['That is rucking. He had done 15 km of it by 26 February. He also built LoadedZone, which works out how much to carry and how fast to walk.'],
+    link: ['P402 LoadedZone', '/p100/loadedzone/'] },
+  { n: 213, t: 'BACK TO SCHOOL', kind: 'ask', card: 'He spent the year learning to answer questions with better questions.',
+    q: 'He is training as an executive coach. Ask this page for some advice.',
+    a: ['Coaches do this on purpose. It works better in person.'],
+    link: ['His coaching', '/'] },
+  { n: 214, t: 'THE ANTI-ENGAGEMENT ENGINEER', kind: 'end', card: 'The Anti-Engagement Engineer: a year at a screen, sending people away from theirs.',
+    q: 'His type for 2026. He spent the year at a screen, making things that send you away from yours: an app to walk with, a puzzle with no streaks, a sky to fall asleep under.',
+    a: ['So this channel should end the same way.'] },
+];
+const sortItems = [['Goal-setting', 'Proven'], ['The daily stand-up', 'Plausible'], ['Learning styles', 'Pretend']];
+const artists = ['Biosphere', 'Portishead', 'Art of Noise', 'V. Williams'];
+---
+<Mode7Layout
+  title="2026: a year with Claude (P200)"
+  path="/p100/2026/"
+  pageNo="P200"
+  heading="A YEAR WITH CLAUDE"
+  description="Laurence Timms's 2026 with Claude, broadcast as fourteen teletext pages: a tile floor to mend, a sky to wind back and a page to ignore."
+>
+  <script is:inline slot="head">document.documentElement.classList.add('yr-on');</script>
+
+  <div class="yr" id="yr">
+    <div class="yr-pic" id="yr-pic">
+      <canvas id="yr-c" width="80" height="48" aria-hidden="true"></canvas>
+      <div id="yr-tiles" hidden></div>
+    </div>
+
+    <div class="yr-text">
+      {pages.map((p) => (
+        <section class="yr-p" id={`p${p.n}`} data-n={p.n} data-kind={p.kind} data-card={p.card} aria-labelledby={`h${p.n}`}>
+          <h2 id={`h${p.n}`} tabindex="-1"><span>{p.t}</span></h2>
+          <p class="yr-q">{p.q}</p>
+
+          {p.kind === 'start' && <div class="yr-ctl"><button type="button" class="yb g" data-go="1">START</button></div>}
+          {p.opts && (
+            <div class="yr-ctl col">
+              {p.opts.map(([l, ok]) => <button type="button" class="yb opt" data-ok={ok}>{l}</button>)}
+            </div>
+          )}
+          {p.kind === 'floor' && <div class="yr-ctl"><button type="button" class="yb c" id="yr-hand">LEND A HAND</button></div>}
+          {p.kind === 'sky' && (
+            <div class="yr-ctl col">
+              <label for="yr-year" class="c">Year: <output id="yr-yr" for="yr-year">2026 CE</output></label>
+              <input type="range" id="yr-year" min="0" max="100" value="0" aria-valuetext="2026 CE" />
+            </div>
+          )}
+          {p.kind === 'ignore' && <div class="yr-ctl"><button type="button" class="yb w" id="yr-ign">IGNORE THIS PAGE</button></div>}
+          {p.kind === 'tune' && (
+            <div class="yr-ctl">
+              <button type="button" class="yb r" data-tune="0">RULE ZERO</button>
+              <button type="button" class="yb y" data-tune="1">GOLD EMPEROR</button>
+            </div>
+          )}
+          {p.kind === 'sort' && (
+            <div class="yr-ctl col">
+              <p class="c" id="yr-item" aria-live="polite" data-items={JSON.stringify(sortItems)}>{sortItems[0][0]}</p>
+              <div class="yr-three">
+                <button type="button" class="yb c" data-pile="Plausible">PLAUSIBLE</button>
+                <button type="button" class="yb g" data-pile="Proven">PROVEN</button>
+                <button type="button" class="yb m" data-pile="Pretend">PRETEND</button>
+              </div>
+            </div>
+          )}
+          {p.kind === 'lanes' && (
+            <div class="yr-ctl two">
+              {artists.map((a, i) => <button type="button" class={`yb ${'cmyg'[i]}`} data-lane={i} aria-pressed="false">{a}</button>)}
+            </div>
+          )}
+          {p.kind === 'walk' && <div class="yr-ctl"><button type="button" class="yb g" id="yr-hold">HOLD TO WALK</button><span id="yr-km" class="y">0 km</span></div>}
+          {p.kind === 'ask' && (
+            <div class="yr-ctl col">
+              <p class="y" id="yr-coach" aria-live="polite"></p>
+              <button type="button" class="yb c" data-ask>What should I do?</button>
+              <button type="button" class="yb c" data-ask>Can't you just tell me?</button>
+            </div>
+          )}
+          <p class="yr-msg y" aria-live="polite"></p>
+
+          {p.a && p.kind !== 'bays' && <div class="yr-a">{p.a.map((l) => <p>{l}</p>)}{p.link && <p><a href={p.link[1]}>{p.link[0]}</a></p>}</div>}
+          {p.kind === 'bays' && <dl class="yr-bays">{p.a!.map((l) => { const [n, d] = l.split('|'); return <><dt>{n}</dt><dd>{d}</dd></>; })}</dl>}
+          {p.kind === 'end' && (
+            <>
+              <div class="yr-ctl"><button type="button" class="yb r" id="yr-off">SWITCH OFF</button><button type="button" class="yb w" data-go="0">WATCH AGAIN</button></div>
+              <p class="c yr-small">Compiled by Claude on 21 December 2026 from a sample of Laurence's own chats, his project notes and the things he made. Not a full count.</p>
+            </>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <nav class="yr-nav" aria-label="Pages">
+      <button type="button" class="yb w" id="yr-prev">&lt; BACK</button>
+      <span id="yr-count" aria-hidden="true">1/{pages.length}</span>
+      <button type="button" class="yb k" id="yr-share">CARD</button>
+      <button type="button" class="yb w" id="yr-next">NEXT &gt;</button>
+    </nav>
+  </div>
+
+  <dialog id="yr-dlg" aria-labelledby="yr-dh">
+    <h2 id="yr-dh" class="y">SHARE THIS PAGE</h2>
+    <img id="yr-img" alt="" />
+    <p id="yr-tip">Press and hold the picture, or right-click it, to save.</p>
+    <div class="yr-ctl">
+      <button type="button" class="yb g" id="yr-send" hidden>SHARE</button>
+      <a class="yb c" id="yr-save" download hidden>SAVE</a>
+      <button type="button" class="yb y" id="yr-copy">COPY LINK</button>
+      <button type="button" class="yb w" id="yr-close">CLOSE</button>
+    </div>
+  </dialog>
+
+  <div id="yr-black" hidden><p></p><button type="button" class="yb k" hidden>SWITCH BACK ON</button></div>
+
+  <script>
+    import '../../scripts/year';
+  </script>
+</Mode7Layout>

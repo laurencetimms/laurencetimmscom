@@ -254,6 +254,12 @@ roving tabindex and arrow-key navigation (one Tab stop for the grid). The FLAG
 toggle is `aria-pressed` with a constant accessible name. Win requires every
 safe cell open, every mine flagged and no wrong flags.
 
+**P200, a year with Claude (`/p100/2026/`).** Page numbers 2xx are for yearly
+round-ups. All copy is in the HTML (`src/pages/p100/2026.astro`);
+`src/scripts/year.ts` shows one page at a time and draws the pictures on an
+80x48 block grid, two colours per character cell. Laurence vetoed topics before
+it was written; employer, family, health, money and home town are left out.
+
 ### Contrast (WCAG 2.x, calculated)
 
 | Pair | Ratio |
