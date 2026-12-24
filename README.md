@@ -20,6 +20,9 @@ designed the way it is — read that before making structural changes.
     (see below)
 - `/p100/` — the workshop (Mode 7 teletext look): index, plus `/p100/<slug>/` per project, from the `projects` collection
 - `/editor/` — private serial editor for *Rule Zero* (Cloudflare Access + D1; text not in this repo). See DECISIONS.md → "The serial editor"
+- `/triad/` — Triad timer for coaching practice in threes (Henley PCEC coursemates). A single static page,
+  `public/triad/index.html`, no build step; each person's link carries the session in its `#` fragment and the
+  three devices keep in step by the clock, so there's no server or storage beyond each browser's localStorage
 - `/ai/` — how AI is used in building and writing this site, linked from the footer
 - `/llms.txt` — machine-readable site summary, generated at build from the `writing` and `projects` collections (`src/pages/llms.txt.ts`)
 - `public/robots.txt`
