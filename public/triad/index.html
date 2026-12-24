@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triad timer</title>
+<meta name="description" content="A timer for coaching practice in threes over a video call. Set the total time, get a personal link for each person, and the coach, client and observer each see their own view.">
+<meta property="og:title" content="Triad timer">
+<meta property="og:description" content="Coaching practice in threes over Zoom: one link each, the timer works out the rounds.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://laurencetimms.com/triad/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://laurencetimms.com/triad/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#101418,#eef1f5);--mute:light-dark(#5b6470,#9aa4b2);--soft:light-dark(#f1f3f6,#1a1f27);--coach:#0a5cff;--client:#ffb400;--obs:#e6261f;--phase:var(--coach)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 28px}
+.band{height:10px;display:flex}.band i{flex:1}
+.band i:nth-child(1){background:var(--coach)}.band i:nth-child(2){background:var(--client)}.band i:nth-child(3){background:var(--obs)}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+h1{font-weight:800;font-size:clamp(30px,7vw,42px);line-height:1.05;margin:0}
+h2{font-weight:800;font-size:20px;margin:18px 0 8px}
+#overall{font-size:13px;color:var(--mute);text-align:right;background:var(--soft);border-radius:10px;padding:6px 10px;line-height:1.3;white-space:nowrap}
+#overall b{display:block;font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+input,select{font:16px Figtree,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--soft);background:var(--bg);color:var(--ink);width:100%}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}
+.chk input{min-height:auto;width:22px;height:22px}
+button{font:600 16px/1 Figtree,sans-serif;min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--bg)}
+button.sm{min-height:44px;padding:0 14px;font-size:15px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--coach);outline-offset:3px}
+a{color:var(--coach)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.plan{display:grid;gap:6px;margin:12px 0 4px}
+.seg{display:flex;height:34px;border-radius:8px;overflow:hidden;font-size:13px;font-weight:600}
+.seg span{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.seg .c{background:var(--coach);color:#fff}.seg .f{background:var(--soft);color:var(--ink)}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.links{display:grid;gap:10px;margin:10px 0}
+.lk{background:var(--soft);border-radius:12px;padding:12px;display:grid;gap:8px}
+.lk b{font-size:18px}
+.lk code{font-size:13px;color:var(--mute);overflow-wrap:anywhere;display:block;max-height:3.2em;overflow:hidden}
+.me{font-size:15px;color:var(--mute);margin:0 0 8px}
+.me b{color:var(--ink)}
+.switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--soft);border-radius:26px;padding:4px;gap:4px;margin-bottom:16px}
+.switch button{border:0;border-radius:22px;min-height:44px;padding:0 6px}
+.switch button[aria-pressed=true]{background:var(--c);color:#fff}
+.switch button[data-r=client][aria-pressed=true]{color:#101418}
+.roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.role{border-radius:12px;padding:8px 10px;background:var(--soft);border-top:6px solid var(--c)}
+.role small{display:block;color:var(--mute);font-size:13px}
+.role b{display:block;font-size:clamp(15px,4.2vw,19px);overflow-wrap:anywhere}
+.clock{display:grid;place-items:center;position:relative;margin:4px auto 10px;width:min(80vw,320px);aspect-ratio:1}
+.clock.small{width:min(46vw,170px)}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.clock circle{fill:none;stroke-width:14}
+.trk{stroke:var(--soft)}.arc{stroke:var(--phase);stroke-linecap:round}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.t{font-weight:800;font-size:clamp(52px,17vw,84px);line-height:1;font-variant-numeric:tabular-nums}
+.small .t{font-size:clamp(30px,9vw,40px)}
+.ph{color:var(--mute);font-weight:600;font-size:15px}
+.nudge{min-height:28px;text-align:center;font-weight:600;font-size:18px;margin:0 0 12px}
+.calm{background:var(--soft);border-radius:16px;padding:32px 20px;text-align:center;margin:10px 0}
+.calm p{margin:0}.calm .big{font-weight:800;font-size:clamp(26px,7vw,36px);line-height:1.1;margin-bottom:10px}
+.watch{display:grid;gap:8px;margin:8px 0}
+.watch p{margin:0;background:var(--soft);border-left:6px solid var(--obs);border-radius:10px;padding:10px 12px;font-weight:600}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.tally button{border-radius:12px;min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;font-size:15px;line-height:1.2}
+.tally b{font-size:26px;font-variant-numeric:tabular-nums}
+.warn{background:#fff4d6;color:#101418;border-radius:10px;padding:10px 12px;font-size:15px}
+footer{font-size:13px;color:var(--mute);text-align:center;margin-top:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="band" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <header>
+    <h1>Triad timer</h1>
+    <div id="overall" hidden>Overall<b id="ov">0:00 / 75:00</b></div>
+  </header>
+
+  <section id="setup">
+    <div class="form">
+      <label>First person<input id="n1" value="Sam" autocomplete="off"></label>
+      <label>Second person<input id="n2" value="Priya" autocomplete="off"></label>
+      <label>Third person<input id="n3" value="Jo" autocomplete="off"></label>
+      <label>Total time (minutes)<input id="tot" type="number" inputmode="numeric" min="15" max="240" step="5" value="75"></label>
+      <label>Feedback each round<select id="fb"></select></label>
+      <label>Start at<input id="at" type="time"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="sm" type="button" data-in="2">In 2 min</button>
+      <button class="sm" type="button" data-in="5">In 5 min</button>
+      <button class="sm" type="button" data-in="10">In 10 min</button>
+    </div>
+    <div class="plan" id="plan"></div>
+    <p class="hint" id="sum"></p>
+    <p class="warn" id="past" hidden>That start time has already passed. Pick a time a few minutes from now.</p>
+    <div class="row" style="margin-top:14px"><button id="make" class="main" type="button">Make the three links</button></div>
+    <p class="hint">Sample names shown. Each person opens their own link on their own device. The links keep in step using the clock, so nothing is sent to a server.</p>
+  </section>
+
+  <section id="links" hidden>
+    <h2>Send each person their link</h2>
+    <p class="hint" id="lsum"></p>
+    <div class="links" id="lk"></div>
+    <div class="row">
+      <button id="copyall" class="main" type="button">Copy all three for the chat</button>
+      <button id="again" type="button">Change set-up</button>
+    </div>
+  </section>
+
+  <section id="session" hidden>
+    <p class="me" id="me"></p>
+    <div class="switch" id="switch" role="group" aria-label="Which view">
+      <button type="button" data-r="coach" style="--c:var(--coach)">Coach</button>
+      <button type="button" data-r="client" style="--c:var(--client)">Client</button>
+      <button type="button" data-r="obs" style="--c:var(--obs)">Observer</button>
+    </div>
+    <div class="roster" id="roster"></div>
+    <div id="view"></div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button id="ready" class="main" type="button">I'm here: turn on sound</button>
+      <label class="chk" id="sndw" hidden><input type="checkbox" id="snd" checked>Chime at warnings</label>
+    </div>
+  </section>
+
+  <footer id="foot">No login. Coach, client and observer swap each round.</footer>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const R = 88, C = 2 * Math.PI * R;
+const ROLES = ['coach', 'client', 'obs'];
+const RNAME = {coach:'Coach', client:'Client', obs:'Observer'};
+
+const focuses = [
+  'How much does the coach talk compared with the client?',
+  'Count the open questions. Count the ones that were really advice.',
+  'Where did the client go quiet? What did the coach do with it?',
+  'Did the coach follow the client\'s words, or their own agenda?',
+  'Spot one moment the energy shifted. What came just before it?',
+  'How did they agree what the session was for?',
+  'Did the client leave with something they chose themselves?',
+  'Notice the body language, even on camera: who leaned in, and when?',
+  'How did the coach handle a silence?',
+  'Which of the client\'s words did the coach play back?',
+  'Did the coach check how the session was going, part way through?',
+  'What did the coach do when the client said something emotional?'
+];
+const tallies = ['Open questions', 'Advice in disguise', 'Silences held', 'Coach summarised'];
+const warns = {
+  coach:[[120, 'Two minutes. Resist the urge to summarise everything.'], [30, 'Thirty seconds. Land it gently.']],
+  feed:[[60, 'One minute. Client first, then observer, then coach.'], [15, 'Fifteen seconds. Say thank you. Swap roles.']]
+};
+
+const enc = o => [...new TextEncoder().encode(JSON.stringify(o))].map(b => b.toString(16).padStart(2, '0')).join('');
+const dec = h => JSON.parse(new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)))));
+const fmt = t => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const hhmm = ms => new Date(ms).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const plan = (total, fb) => { const slot = total * 60 / 3, f = fb * 60; return {slot, f, c:slot - f}; };
+const autoFb = total => Math.max(2, Math.round(total / 3 * 0.28));
+const total = () => Math.min(240, Math.max(15, +$('tot').value || 75));
+
+/* ---------- setup ---------- */
+let fbTouched = false;
+function fillFb(){
+  const tot = total(), prev = +$('fb').value, auto = autoFb(tot), opts = [];
+  for (let m = 2; m <= Math.floor(tot / 6); m++) opts.push(m);
+  $('fb').innerHTML = opts.map(m => `<option value="${m}">${m} min${m === auto ? ' (suggested)' : ''}</option>`).join('');
+  $('fb').value = fbTouched && opts.includes(prev) ? prev : auto;
+}
+const names = () => ['n1', 'n2', 'n3'].map((id, i) => $(id).value.trim() || 'Person ' + (i + 1));
+function startMs(){
+  const [h, m] = ($('at').value || '00:00').split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now() - 12 * 3600e3) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+function setIn(min){
+  const d = new Date(Date.now() + min * 60e3);
+  if (d.getSeconds() > 0) d.setMinutes(d.getMinutes() + 1);
+  $('at').value = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  drawPlan();
+}
+function drawPlan(){
+  const tot = total(), p = plan(tot, +$('fb').value), n = names();
+  $('plan').innerHTML = n.map(nm =>
+    `<div class="seg"><span class="c" style="width:${p.c / p.slot * 100}%">${esc(nm)} coaches ${fmt(p.c)}</span><span class="f" style="width:${p.f / p.slot * 100}%">Feedback ${fmt(p.f)}</span></div>`).join('');
+  const s = startMs();
+  $('sum').textContent = `Three rounds of ${fmt(p.slot)}: ${fmt(p.c)} coaching and ${fmt(p.f)} feedback. Starts ${hhmm(s)}, ends ${hhmm(s + tot * 60e3)}.`;
+  $('past').hidden = s > Date.now() - 30e3;
+  try { localStorage.setItem('triad-setup2', JSON.stringify({n, tot:$('tot').value, fb:$('fb').value})); } catch(e){}
+}
+
+let made = null;
+function makeLinks(){
+  const s = startMs();
+  if (s <= Date.now() - 30e3) { $('past').hidden = false; return; }
+  const tot = total();
+  const base = {v:1, id:Math.random().toString(36).slice(2, 8), s, T:tot, F:+$('fb').value, n:names()};
+  const url = location.href.split('#')[0];
+  made = base.n.map((nm, i) => ({nm, url:url + '#t' + enc({...base, me:i})}));
+  $('lk').innerHTML = made.map(m => `<div class="lk"><b>${esc(m.nm)}</b><code>${esc(m.url)}</code><div class="row"><button class="sm cp" type="button">Copy link</button><a href="${esc(m.url)}">Open as ${esc(m.nm)}</a></div></div>`).join('');
+  [...$('lk').querySelectorAll('.cp')].forEach((b, i) => b.addEventListener('click', () => copy(made[i].url, b)));
+  const p = plan(tot, base.F);
+  $('lsum').textContent = `Starts ${hhmm(s)}, ${tot} minutes in all, ${fmt(p.c)} coaching and ${fmt(p.f)} feedback per round. These links are for this session only.`;
+  $('setup').hidden = true; $('links').hidden = false;
+}
+async function copy(text, btn){
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch(e){ btn.textContent = 'Copy failed: press and hold the link'; }
+  setTimeout(() => btn.textContent = old, 1600);
+}
+
+/* ---------- one person's session ---------- */
+let S = null, override = null, fired = new Set(), ctx = null, armed = false, tick = null, counts = {}, lastKey = '', nudge = '';
+
+function where(now){
+  const p = plan(S.T, S.F), el = (now - S.s) / 1000;
+  if (el < 0) return {pre:true, left:-el, p};
+  if (el >= S.T * 60) return {done:true, p, el};
+  const r = Math.floor(el / p.slot), w = el - r * p.slot, kind = w < p.c ? 'coach' : 'feed';
+  return {r, kind, len:kind === 'coach' ? p.c : p.f, left:kind === 'coach' ? p.c - w : p.slot - w, p, el};
+}
+const roleOf = (r, who) => ROLES[(who - r + 3) % 3];
+const whoIs = (r, role) => (r + ROLES.indexOf(role)) % 3;
+
+function chime(n){
+  if (!armed || !$('snd').checked) return;
+  try {
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.35;
+      o.frequency.value = 660;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.65);
+    }
+  } catch(e){}
+  try { navigator.vibrate && navigator.vibrate(n > 1 ? [200, 100, 200] : 150); } catch(e){}
+}
+const ring = (left, len, small, label) =>
+  `<div class="clock${small ? ' small' : ''}"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="88"/><circle class="arc" cx="100" cy="100" r="88" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - left / len)}"/></svg><div class="mid"><div class="t">${fmt(left)}</div><div class="ph">${label}</div></div></div>`;
+
+function pickFocus(r){
+  let seed = [...S.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const a = focuses.slice();
+  for (let i = a.length - 1; i > 0; i--) { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; const j = seed % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(r * 3, r * 3 + 3);
+}
+const tallyHtml = r => `<div class="tally">${tallies.map((t, i) => `<button type="button" data-k="${i}"><span>${t}</span><b>${counts[r + ':' + i] || 0}</b></button>`).join('')}</div>`;
+
+function render(){
+  const w = where(Date.now()), n = S.n, en = n.map(esc);
+  const r = w.r ?? (w.pre ? 0 : 2);
+  const sched = roleOf(r, S.me);
+  const role = override && override.r === r ? override.role : sched;
+  document.documentElement.style.setProperty('--phase', w.kind === 'feed' ? 'var(--obs)' : 'var(--coach)');
+
+  if (!w.pre && !w.done) {
+    const key = r + w.kind;
+    if (lastKey && key !== lastKey) {
+      nudge = w.kind === 'feed' ? 'Time. Feedback now: client, then observer, then coach.' : `New round. ${n[whoIs(r, 'coach')]} coaches.`;
+      chime(2);
+    }
+    lastKey = key;
+    for (const [at, msg] of warns[w.kind]) {
+      const k = key + at;
+      if (w.left <= at && !fired.has(k)) { fired.add(k); if (w.left > at - 3) { nudge = msg; if (role !== 'client') chime(1); } }
+    }
+  }
+  if (w.done && lastKey !== 'done') { if (lastKey) chime(3); lastKey = 'done'; }
+
+  $('me').innerHTML = `You are <b>${en[S.me]}</b>` + (w.pre ? `. Starts at ${hhmm(S.s)}.` : w.done ? '.' : `. Round ${r + 1} of 3.`);
+  for (const b of $('switch').children) b.setAttribute('aria-pressed', b.dataset.r === role);
+  $('roster').innerHTML = ROLES.map(ro => `<div class="role" style="--c:var(--${ro})"><small>${RNAME[ro]}</small><b>${en[whoIs(r, ro)]}</b></div>`).join('');
+  $('overall').hidden = w.pre || (role === 'client' && w.kind === 'coach');
+  $('ov').textContent = `${fmt(Math.min(w.el ?? 0, S.T * 60))} / ${fmt(S.T * 60)}`;
+
+  let h;
+  if (w.pre) {
+    h = `<div class="calm"><p class="big">Starts in ${fmt(w.left)}</p><p>${w.left > 60 ? 'Get a drink, find your notes, check you can all hear each other.' : 'Nearly time. First round, you\'re the ' + RNAME[sched].toLowerCase() + '.'}</p></div>`;
+  } else if (w.done) {
+    h = `<div class="calm"><p class="big">All done</p><p>Three coaches, zero fixed problems. Perfect. Thank each other, then go and write your reflections.</p></div>`;
+  } else if (w.kind === 'feed') {
+    h = ring(w.left, w.len, role !== 'coach', 'Feedback') + `<p class="nudge">${esc(nudge || 'Client first, then observer, then coach.')}</p>`;
+    if (role === 'obs') h += tallyHtml(r) + `<p class="hint">Share your tallies, then what you noticed.</p>`;
+  } else if (role === 'coach') {
+    h = ring(w.left, w.len, false, 'Coaching') + `<p class="nudge">${esc(nudge || 'Start with what they want from today.')}</p>`;
+  } else if (role === 'client') {
+    h = `<div class="calm"><p class="big">Over to you</p><p>Talk, think, take your time. ${en[whoIs(r, 'coach')]} is keeping an eye on the clock, so you don't have to.</p></div>`;
+  } else {
+    h = ring(w.left, w.len, true, 'Coaching') + `<h2>Watch for</h2><div class="watch">${pickFocus(r).map(f => `<p>${f}</p>`).join('')}</div>` + tallyHtml(r);
+  }
+  if (h !== render.last) { $('view').innerHTML = h; render.last = h; }
+  if (w.done) clearInterval(tick);
+}
+
+function startSession(o){
+  S = o;
+  try { counts = JSON.parse(localStorage.getItem('triad-c-' + S.id) || '{}'); } catch(e){ counts = {}; }
+  $('setup').hidden = true; $('links').hidden = true; $('session').hidden = false;
+  $('foot').textContent = 'Kept in step by each device\'s clock. Nothing is sent anywhere.';
+  $('switch').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    override = {r:where(Date.now()).r ?? 0, role:b.dataset.r}; render();
+  });
+  $('view').addEventListener('click', e => {
+    const b = e.target.closest('.tally button'); if (!b) return;
+    const k = (where(Date.now()).r ?? 0) + ':' + b.dataset.k; counts[k] = (counts[k] || 0) + 1;
+    try { localStorage.setItem('triad-c-' + S.id, JSON.stringify(counts)); } catch(e){}
+    render();
+  });
+  render(); tick = setInterval(render, 250);
+}
+
+async function keepAwake(){ try { await navigator.wakeLock?.request('screen'); } catch(e){} }
+$('ready').addEventListener('click', async () => {
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); armed = true; } catch(e){}
+  keepAwake();
+  $('ready').hidden = true; $('sndw').hidden = false; chime(1);
+});
+document.addEventListener('visibilitychange', () => { if (S && armed && document.visibilityState === 'visible') keepAwake(); });
+
+function boot(){
+  const h = location.hash.slice(1);
+  if (h.startsWith('t') && h.length > 10) {
+    try { const o = dec(h.slice(1)); if (o.v === 1 && o.n?.length === 3) { startSession(o); return; } } catch(e){}
+    $('setup').insertAdjacentHTML('afterbegin', '<p class="warn">That link looks incomplete. Ask for it again, or set up a new triad below.</p>');
+  }
+  try {
+    const v = JSON.parse(localStorage.getItem('triad-setup2') || 'null');
+    if (v) { ['n1', 'n2', 'n3'].forEach((id, i) => $(id).value = v.n[i]); $('tot').value = v.tot; fbTouched = true; fillFb(); $('fb').value = v.fb; }
+  } catch(e){}
+  if (!$('fb').options.length) fillFb();
+  setIn(2);
+}
+$('tot').addEventListener('input', () => { fillFb(); drawPlan(); });
+$('fb').addEventListener('change', () => { fbTouched = true; drawPlan(); });
+$('at').addEventListener('change', drawPlan);
+for (const id of ['n1', 'n2', 'n3']) $(id).addEventListener('input', drawPlan);
+document.querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => setIn(+b.dataset.in)));
+$('make').addEventListener('click', makeLinks);
+$('again').addEventListener('click', () => { $('links').hidden = true; $('setup').hidden = false; drawPlan(); });
+$('copyall').addEventListener('click', e => copy('Triad links, one each:\n\n' + made.map(m => `${m.nm}: ${m.url}`).join('\n\n'), e.target));
+addEventListener('hashchange', () => location.reload());
+boot();
+}
+</script>
+</body>
+</html>
